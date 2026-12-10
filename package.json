@@ -1,6 +1,6 @@
 {
   "name": "gladys-ziggo-connect-box",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Ziggo Connect Box integration for Gladys Assistant: network devices, presence and box state, on the local network.",
   "type": "module",
