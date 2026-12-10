@@ -2,7 +2,7 @@
   "name": "gladys-ziggo-connect-box",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Ziggo Connect Box integration for Gladys Assistant: network devices, presence and box state, on the local network.",
   "type": "module",
   "main": "index.js",
   "scripts": {

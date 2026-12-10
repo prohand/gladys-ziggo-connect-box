@@ -1,77 +1,81 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { BOX_STATUS_ACTIONS, BOX_STATUS_WIDGET, formatUptime, WIDGETS } from '../src/widgets.js';
+import { LAPTOP, PHONE, setup } from './helpers/setup.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const widget = WIDGETS[BOX_STATUS_WIDGET];
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+test('the widget shows the box state, within the vocabulary and the budget', async () => {
+  const { box, monitor } = await setup();
+  box.state.clients = [LAPTOP, PHONE];
+  await monitor.refresh();
+  const content = await widget.get(monitor, { settings: {}, language: 'fr', units: 'metric' });
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+  assert.deepEqual(validateWidgetContent(content), []);
+  const [devices, temperature, uptime] = content.components;
+  assert.equal(devices.value, 2);
+  assert.deepEqual([temperature.value, temperature.unit], [55, '°C']);
+  assert.equal(uptime.value, '2d 3h');
+  const list = content.components.find((c) => c.type === 'card-list');
+  assert.deepEqual(
+    list.items.map((i) => i.title),
+    ['laptop', 'phone'],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+  const buttons = content.components.filter((c) => c.type === 'button');
+  assert.deepEqual(
+    buttons.map((b) => [b.action.key, b.action.confirm ?? false]),
+    [
+      [BOX_STATUS_ACTIONS.REFRESH, false],
+      [BOX_STATUS_ACTIONS.REBOOT, true],
+    ],
   );
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('the widget converts the temperature for the US unit system', async () => {
+  const { monitor } = await setup();
+  await monitor.refresh();
+  const content = await widget.get(monitor, { settings: {}, language: 'en', units: 'us' });
+  assert.deepEqual([content.components[1].value, content.components[1].unit], [131, '°F']);
+});
+
+test('the widget says why the box cannot be read before the first read', async () => {
+  const { box, monitor } = await setup();
+  const waiting = await widget.get(monitor, { settings: {}, language: 'en', units: 'metric' });
+  assert.deepEqual(validateWidgetContent(waiting), []);
+  assert.match(waiting.components[0].text.en, /Waiting/);
+
+  box.state.reachable = false;
+  await monitor.refresh().catch(() => {});
+  const failed = await widget.get(monitor, { settings: {}, language: 'en', units: 'metric' });
+  assert.deepEqual(validateWidgetContent(failed), []);
+  assert.match(failed.components[0].text.en, /unreachable/);
+});
+
+test('the widget keeps the last read and flags an unreachable box', async () => {
+  const { box, monitor } = await setup();
+  await monitor.refresh();
+  box.state.reachable = false;
+  await monitor.refresh().catch(() => {});
+  const content = await widget.get(monitor, { settings: {}, language: 'en', units: 'metric' });
+  assert.deepEqual(validateWidgetContent(content), []);
+  const status = content.components.find((c) => c.type === 'status');
+  assert.ok(status.items.some((item) => item.value.en === 'Unreachable'));
+});
+
+test('the widget buttons refresh and restart the box', async () => {
+  const { box, monitor } = await setup();
+  box.state.clients = [LAPTOP];
+  const toast = await widget.action(monitor, { actionKey: BOX_STATUS_ACTIONS.REFRESH });
+  assert.equal(toast.en, '1 device(s) on the network');
+  await widget.action(monitor, { actionKey: BOX_STATUS_ACTIONS.REBOOT });
+  assert.equal(box.state.reboots, 1);
+  await assert.rejects(widget.action(monitor, { actionKey: 'nope' }));
+});
+
+test('formatUptime stays short', () => {
+  assert.equal(formatUptime(3 * 86400 + 4 * 3600), '3d 4h');
+  assert.equal(formatUptime(5 * 3600 + 12 * 60), '5h 12m');
+  assert.equal(formatUptime(480), '8m');
+  assert.equal(formatUptime(null), '-');
 });

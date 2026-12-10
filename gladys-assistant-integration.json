@@ -3,177 +3,692 @@
   "type": "device",
   "name": "Ziggo Connect Box",
   "description": {
-    "en": "Ziggo Connect Box integration for Gladys Assistant.",
-    "fr": "Intégration Ziggo Connect Box pour Gladys Assistant.",
-    "de": "Ziggo Connect Box-Integration für Gladys Assistant.",
-    "es": "Integración de Ziggo Connect Box para Gladys Assistant."
+    "en": "Ziggo Connect Box: devices on your network, presence, box state and reboot.",
+    "fr": "Ziggo Connect Box : appareils connectés, présence, état et redémarrage de la box.",
+    "de": "Ziggo Connect Box: verbundene Geräte, Anwesenheit, Box-Status und Neustart.",
+    "es": "Ziggo Connect Box: dispositivos conectados, presencia, estado y reinicio del módem."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-ziggo-connect-box:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-ziggo-connect-box/main/cover.png",
   "categories": ["network"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
+  "countries": ["NL", "CH", "PL", "AT", "HU", "CZ", "SK"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The integration reads your Connect Box on the home network with the admin password of its web interface (printed on the label under the box, unless you changed it). Nothing goes through the Internet. The box accepts one admin session at a time: the integration logs in and out at each read.",
+        "fr": "L'intégration lit votre Connect Box sur le réseau de la maison avec le mot de passe administrateur de son interface web (imprimé sur l'étiquette sous la box, sauf si vous l'avez changé). Rien ne passe par Internet. La box n'accepte qu'une session administrateur à la fois : l'intégration se connecte et se déconnecte à chaque lecture.",
+        "de": "Die Integration liest Ihre Connect Box im Heimnetz mit dem Admin-Passwort ihrer Weboberfläche (auf dem Etikett unter der Box, sofern nicht geändert). Nichts läuft über das Internet. Die Box erlaubt nur eine Admin-Sitzung gleichzeitig: Die Integration meldet sich bei jedem Auslesen an und wieder ab.",
+        "es": "La integración lee su Connect Box en la red de casa con la contraseña de administrador de su interfaz web (impresa en la etiqueta bajo el módem, salvo que la haya cambiado). Nada pasa por Internet. El módem solo acepta una sesión de administrador a la vez: la integración inicia y cierra sesión en cada lectura."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/prohand/gladys-ziggo-connect-box/blob/main/docs/en.md",
+          "label": {
+            "en": "Documentation",
+            "fr": "Documentation",
+            "de": "Dokumentation",
+            "es": "Documentación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Box address",
+        "fr": "Adresse de la box",
+        "de": "Adresse der Box",
+        "es": "Dirección del módem"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "IP address of the Connect Box on your network: 192.168.178.1 for Ziggo, 192.168.0.1 for most UPC boxes.",
+        "fr": "Adresse IP de la Connect Box sur votre réseau : 192.168.178.1 chez Ziggo, 192.168.0.1 pour la plupart des box UPC.",
+        "de": "IP-Adresse der Connect Box in Ihrem Netzwerk: 192.168.178.1 bei Ziggo, 192.168.0.1 bei den meisten UPC-Boxen.",
+        "es": "Dirección IP de la Connect Box en su red: 192.168.178.1 en Ziggo, 192.168.0.1 en la mayoría de módems UPC."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.178.1",
+        "fr": "ex. 192.168.178.1",
+        "de": "z. B. 192.168.178.1",
+        "es": "p. ej. 192.168.178.1"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": "192.168.178.1"
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Admin password",
+        "fr": "Mot de passe administrateur",
+        "de": "Admin-Passwort",
+        "es": "Contraseña de administrador"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Password of the box web interface.",
+        "fr": "Mot de passe de l'interface web de la box.",
+        "de": "Passwort der Weboberfläche der Box.",
+        "es": "Contraseña de la interfaz web del módem."
+      },
+      "required": true
+    },
+    {
+      "key": "hash_password",
+      "type": "boolean",
+      "label": {
+        "en": "Send the password as SHA-256",
+        "fr": "Envoyer le mot de passe en SHA-256",
+        "de": "Passwort als SHA-256 senden",
+        "es": "Enviar la contraseña en SHA-256"
+      },
+      "description": {
+        "en": "Turn it on if the box refuses a correct password: some recent firmwares expect it hashed.",
+        "fr": "À activer si la box refuse un mot de passe correct : certains micrologiciels récents l'attendent haché.",
+        "de": "Aktivieren, wenn die Box ein korrektes Passwort ablehnt: Manche neuere Firmware erwartet es gehasht.",
+        "es": "Actívelo si el módem rechaza una contraseña correcta: algunos firmwares recientes la esperan cifrada."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
+      "default": false
+    },
+    {
+      "key": "scan_interval",
+      "type": "number",
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
+      "description": {
+        "en": "How often the box is read, in seconds.",
+        "fr": "Fréquence de lecture de la box, en secondes.",
+        "de": "Wie oft die Box ausgelesen wird, in Sekunden.",
+        "es": "Frecuencia de lectura del módem, en segundos."
+      },
+      "required": false,
+      "default": 60,
+      "min": 30,
+      "max": 3600
+    },
+    {
+      "key": "consider_home",
+      "type": "number",
+      "label": {
+        "en": "Away delay (s)",
+        "fr": "Délai d'absence (s)",
+        "de": "Abwesenheitsverzögerung (s)",
+        "es": "Retardo de ausencia (s)"
+      },
+      "description": {
+        "en": "Seconds a device must be missing from the box before it counts as disconnected (phones in standby drop off Wi-Fi for a while).",
+        "fr": "Secondes pendant lesquelles un appareil doit manquer avant d'être considéré comme déconnecté (les téléphones en veille quittent le Wi-Fi un moment).",
+        "de": "Sekunden, die ein Gerät fehlen muss, bevor es als getrennt gilt (Telefone im Standby verlassen kurz das WLAN).",
+        "es": "Segundos que un dispositivo debe faltar antes de considerarse desconectado (los teléfonos en reposo salen del Wi-Fi un momento)."
+      },
+      "required": false,
+      "default": 180,
+      "min": 0,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "reboot",
+      "label": {
+        "en": "Restart the box",
+        "fr": "Redémarrer la box",
+        "de": "Box neu starten",
+        "es": "Reiniciar el módem"
+      },
+      "timeout_seconds": 30
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "client_connected",
+      "label": {
+        "en": "Device connected to the network",
+        "fr": "Appareil connecté au réseau",
+        "de": "Gerät mit dem Netzwerk verbunden",
+        "es": "Dispositivo conectado a la red"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A device (phone, laptop…) joined the network of the Connect Box.",
+        "fr": "Un appareil (téléphone, ordinateur…) a rejoint le réseau de la Connect Box.",
+        "de": "Ein Gerät (Telefon, Laptop…) ist dem Netzwerk der Connect Box beigetreten.",
+        "es": "Un dispositivo (teléfono, portátil…) se unió a la red de la Connect Box."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Network device",
+            "fr": "Appareil du réseau",
+            "de": "Netzwerkgerät",
+            "es": "Dispositivo de red"
+          }
         },
         {
-          "key": "target",
+          "key": "connection",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "wifi",
+              "label": {
+                "en": "Wi-Fi",
+                "fr": "Wi-Fi",
+                "de": "WLAN",
+                "es": "Wi-Fi"
+              }
+            },
+            {
+              "value": "wired",
+              "label": {
+                "en": "Wired",
+                "fr": "Filaire",
+                "de": "Kabel",
+                "es": "Cable"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        },
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        },
+        {
+          "key": "connection",
+          "type": "string",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          }
+        }
+      ]
+    },
+    {
+      "key": "client_disconnected",
+      "label": {
+        "en": "Device left the network",
+        "fr": "Appareil parti du réseau",
+        "de": "Gerät hat das Netzwerk verlassen",
+        "es": "Dispositivo salió de la red"
+      },
+      "description": {
+        "en": "A device has been missing from the Connect Box for the away delay.",
+        "fr": "Un appareil est absent de la Connect Box depuis le délai d'absence.",
+        "de": "Ein Gerät fehlt seit der Abwesenheitsverzögerung in der Connect Box.",
+        "es": "Un dispositivo falta en la Connect Box desde el retardo de ausencia."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Network device",
+            "fr": "Appareil du réseau",
+            "de": "Netzwerkgerät",
+            "es": "Dispositivo de red"
+          }
+        },
+        {
+          "key": "connection",
+          "type": "multi_select",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          },
+          "options": [
+            {
+              "value": "wifi",
+              "label": {
+                "en": "Wi-Fi",
+                "fr": "Wi-Fi",
+                "de": "WLAN",
+                "es": "Wi-Fi"
+              }
+            },
+            {
+              "value": "wired",
+              "label": {
+                "en": "Wired",
+                "fr": "Filaire",
+                "de": "Kabel",
+                "es": "Cable"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        },
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        },
+        {
+          "key": "connection",
+          "type": "string",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          }
+        }
+      ]
+    },
+    {
+      "key": "new_client_detected",
+      "label": {
+        "en": "New device on the network",
+        "fr": "Nouvel appareil sur le réseau",
+        "de": "Neues Gerät im Netzwerk",
+        "es": "Nuevo dispositivo en la red"
+      },
+      "description": {
+        "en": "A device never seen before joined the network: handy to spot intruders.",
+        "fr": "Un appareil jamais vu auparavant a rejoint le réseau : pratique pour repérer un intrus.",
+        "de": "Ein nie gesehenes Gerät ist dem Netzwerk beigetreten: praktisch, um Eindringlinge zu erkennen.",
+        "es": "Un dispositivo nunca visto se unió a la red: útil para detectar intrusos."
+      },
+      "fields": [
+        {
+          "key": "connection",
+          "type": "multi_select",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          },
+          "options": [
+            {
+              "value": "wifi",
+              "label": {
+                "en": "Wi-Fi",
+                "fr": "Wi-Fi",
+                "de": "WLAN",
+                "es": "Wi-Fi"
+              }
+            },
+            {
+              "value": "wired",
+              "label": {
+                "en": "Wired",
+                "fr": "Filaire",
+                "de": "Kabel",
+                "es": "Cable"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        },
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        },
+        {
+          "key": "connection",
+          "type": "string",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          }
+        }
+      ]
+    },
+    {
+      "key": "internet_status_changed",
+      "label": {
+        "en": "Internet access changed",
+        "fr": "Accès Internet modifié",
+        "de": "Internetzugang geändert",
+        "es": "Acceso a Internet cambiado"
+      },
+      "description": {
+        "en": "The Connect Box lost or got back its Internet access.",
+        "fr": "La Connect Box a perdu ou retrouvé son accès à Internet.",
+        "de": "Die Connect Box hat ihren Internetzugang verloren oder wiedererlangt.",
+        "es": "La Connect Box perdió o recuperó su acceso a Internet."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          },
+          "options": [
+            {
+              "value": "online",
+              "label": {
+                "en": "Online",
+                "fr": "En ligne",
+                "de": "Online",
+                "es": "En línea"
+              }
+            },
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "box_unreachable",
+      "label": {
+        "en": "Box unreachable",
+        "fr": "Box injoignable",
+        "de": "Box nicht erreichbar",
+        "es": "Módem inaccesible"
+      },
+      "description": {
+        "en": "The integration can no longer read the Connect Box (off, restarting, wrong password…).",
+        "fr": "L'intégration ne peut plus lire la Connect Box (éteinte, en redémarrage, mauvais mot de passe…).",
+        "de": "Die Integration kann die Connect Box nicht mehr auslesen (aus, Neustart, falsches Passwort…).",
+        "es": "La integración ya no puede leer la Connect Box (apagada, reiniciando, contraseña incorrecta…)."
+      },
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_box",
+      "label": {
+        "en": "Refresh the Connect Box",
+        "fr": "Actualiser la Connect Box",
+        "de": "Connect Box aktualisieren",
+        "es": "Actualizar la Connect Box"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the box now: connected devices, Internet access.",
+        "fr": "Lit la box maintenant : appareils connectés, accès Internet.",
+        "de": "Liest die Box jetzt aus: verbundene Geräte, Internetzugang.",
+        "es": "Lee el módem ahora: dispositivos conectados, acceso a Internet."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "connected_clients",
+          "type": "number",
+          "label": {
+            "en": "Connected devices",
+            "fr": "Appareils connectés",
+            "de": "Verbundene Geräte",
+            "es": "Dispositivos conectados"
+          }
+        },
+        {
+          "key": "online",
+          "type": "boolean",
+          "label": {
+            "en": "Internet access",
+            "fr": "Accès Internet",
+            "de": "Internetzugang",
+            "es": "Acceso a Internet"
+          }
+        }
+      ]
+    },
+    {
+      "key": "check_client",
+      "label": {
+        "en": "Is a device connected?",
+        "fr": "Un appareil est-il connecté ?",
+        "de": "Ist ein Gerät verbunden?",
+        "es": "¿Está conectado un dispositivo?"
+      },
+      "description": {
+        "en": "Tell whether a network device is on the network of the box.",
+        "fr": "Indique si un appareil est sur le réseau de la box.",
+        "de": "Gibt an, ob ein Gerät im Netzwerk der Box ist.",
+        "es": "Indica si un dispositivo está en la red del módem."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Network device",
+            "fr": "Appareil du réseau",
+            "de": "Netzwerkgerät",
+            "es": "Dispositivo de red"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "connected",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Connected",
+            "fr": "Connecté",
+            "de": "Verbunden",
+            "es": "Conectado"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        }
+      ]
+    },
+    {
+      "key": "reboot_box",
+      "label": {
+        "en": "Restart the Connect Box",
+        "fr": "Redémarrer la Connect Box",
+        "de": "Connect Box neu starten",
+        "es": "Reiniciar la Connect Box"
+      },
+      "description": {
+        "en": "Restart the box: the network is down for a few minutes.",
+        "fr": "Redémarre la box : le réseau est coupé quelques minutes.",
+        "de": "Startet die Box neu: Das Netzwerk ist einige Minuten unterbrochen.",
+        "es": "Reinicia el módem: la red se corta unos minutos."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "requested",
+          "type": "boolean",
+          "label": {
+            "en": "Restart requested",
+            "fr": "Redémarrage demandé",
+            "de": "Neustart angefordert",
+            "es": "Reinicio solicitado"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "box_status",
+      "label": {
+        "en": "Connect Box",
+        "fr": "Connect Box",
+        "de": "Connect Box",
+        "es": "Connect Box"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Devices on the network, temperature, uptime and Internet access, with refresh and restart.",
+        "fr": "Appareils du réseau, température, durée d’allumage, accès Internet, actualiser et redémarrer.",
+        "de": "Geräte im Netzwerk, Temperatur, Laufzeit und Internetzugang, mit Aktualisieren und Neustart.",
+        "es": "Dispositivos en la red, temperatura, tiempo encendido, Internet, actualizar y reiniciar."
+      },
+      "icon": "wifi",
+      "action_timeout_seconds": 60
     }
   ]
 }
