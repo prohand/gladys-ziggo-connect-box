@@ -1,45 +1,53 @@
 // -----------------------------------------------------------------------------
 // Integration configuration.
 //
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Filled in by the user in Gladys from the `config_schema` of
+// `gladys-assistant-integration.json`; this module only applies the defaults
+// and normalizes the types, so the rest of the code never sees `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+// Defaults: they MUST stay equal to the `default` values of the manifest
+// `config_schema` (checked by test/manifest.test.js).
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  // Address of a Ziggo Connect Box on the home network.
+  host: '192.168.178.1',
+  password: '',
+  // Recent firmwares expect the SHA-256 of the password instead of the
+  // password itself.
+  hash_password: false,
+  // Seconds between two reads of the box.
+  scan_interval: 60,
+  // Seconds a client may stay unseen before it is considered gone (Wi-Fi
+  // phones sleep and drop off for a moment): the Home Assistant device
+  // tracker's `consider_home`.
+  consider_home: 180,
 };
+
+const LIMITS = {
+  scan_interval: [30, 3600],
+  consider_home: [0, 3600],
+};
+
+function boundedNumber(raw, key) {
+  const value = Number(raw ?? DEFAULT_CONFIG[key]);
+  if (!Number.isFinite(value)) {
+    return DEFAULT_CONFIG[key];
+  }
+  const [min, max] = LIMITS[key];
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const host = typeof raw.host === 'string' && raw.host.trim() ? raw.host.trim() : null;
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    host: host ?? DEFAULT_CONFIG.host,
+    password: typeof raw.password === 'string' ? raw.password : DEFAULT_CONFIG.password,
+    hash_password: raw.hash_password === true || raw.hash_password === 'true',
+    scan_interval: boundedNumber(raw.scan_interval, 'scan_interval'),
+    consider_home: boundedNumber(raw.consider_home, 'consider_home'),
   };
 }

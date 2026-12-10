@@ -26,6 +26,10 @@ once users can update.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The admin password of the box is stored by Gladys in the integration
+configuration and only sent to the box, on the home network. A way to read it
+from outside, or to make the integration send it elsewhere, is in scope.
+
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the Connect Box firmware (report it to Ziggo or to your operator).
